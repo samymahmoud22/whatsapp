@@ -1,1 +1,1 @@
-library widgets;
+// Profile presentation widgets

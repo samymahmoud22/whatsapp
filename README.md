@@ -6,7 +6,11 @@
 ![State Management](https://img.shields.io/badge/State-BLoC-red)
 ![Firebase](https://img.shields.io/badge/Backend-Firebase-FFCA28?logo=firebase)
 
-A full-featured WhatsApp clone application built with **Flutter**, designed to replicate the core functionalities of the original app using industry-standard practices including **Clean Architecture**, **BLoC Pattern**, and **Firebase**.
+A Flutter messaging prototype using BLoC and Firebase. Text chat, basic groups, phone authentication, profiles, and text-status backend adapters are implemented. A Firebase project must still be configured and tested on two devices. Media upload, push notifications, real calls, end-to-end encryption, and multi-device linking are not complete.
+
+Read [PROJECT_AUDIT.md](PROJECT_AUDIT.md) for the Arabic implementation audit and remaining work, and [FIREBASE_SETUP.md](FIREBASE_SETUP.md) for setup and tests.
+
+For an explicit local demo: `flutter run --dart-define=DEMO_MODE=true` (OTP: `123456`). For Firebase: `flutter run --dart-define-from-file=config/firebase.json`. The default build never falls back to mock authentication.
 
 ## 📸 Screenshots
 | Chat List | Chat Room | Status | Calls |
@@ -20,7 +24,7 @@ A full-featured WhatsApp clone application built with **Flutter**, designed to r
 - **Architecture:** Clean Architecture (Data, Domain, Presentation)
 - **State Management:** `flutter_bloc`
 - **Dependency Injection:** `get_it`
-- **Backend:** Firebase (Auth, Firestore, Storage)
+- **Backend:** Firebase Auth and Firestore (Storage integration pending)
 - **UI & Responsive:** `flutter_screenutil`
 - **Localization:** `flutter_localizations` & `intl` (Arabic & English Support)
 - **Utils:** `dartz` (Functional Programming), `country_picker`.
@@ -134,7 +138,7 @@ flutter pub get
 3. Run the app:
 
 ```bash
-flutter run
+flutter run --dart-define=DEMO_MODE=true
 ```
 
 ## 🤝 Project Lead

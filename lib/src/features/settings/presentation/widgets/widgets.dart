@@ -1,1 +1,1 @@
-library widgets;
+// Settings presentation widgets

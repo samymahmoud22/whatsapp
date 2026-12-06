@@ -1,1 +1,1 @@
-library widgets;
+// Auth presentation widgets

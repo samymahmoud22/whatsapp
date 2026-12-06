@@ -1,1 +1,1 @@
-library widgets;
+// Welcome presentation widgets

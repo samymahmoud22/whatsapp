@@ -1,1 +1,1 @@
-library api;
+// API endpoints and remote configurations

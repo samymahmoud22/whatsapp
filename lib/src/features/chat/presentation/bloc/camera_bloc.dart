@@ -1,82 +1,126 @@
 import 'dart:async';
-import 'package:bloc/bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camera/camera.dart';
-import '../../core/permissions_service.dart';
-import '../../data/repositories/camera_repository_impl.dart';
-import '../../domain/repositories/camera_repository.dart';
+import 'package:clone_whatsapp_round34/src/core/services/permission_service.dart';
+import 'package:clone_whatsapp_round34/src/features/chat/domain/repositories/camera_repository.dart';
 import 'camera_event.dart';
 import 'camera_state.dart';
-import 'package:flutter_sound/flutter_sound.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-
 
 class CameraBloc extends Bloc<CameraEvent, CameraState> {
-final CameraRepository cameraRepository;
-final PermissionsService permissionsService;
+  final CameraRepository cameraRepository;
+  final PermissionsService permissionsService;
 
+  CameraBloc({
+    required this.cameraRepository,
+    required this.permissionsService,
+  }) : super(const CameraState()) {
+    on<InitCamerasEvent>(_onInit);
+    on<SwitchCameraEvent>(_onSwitch);
+    on<ToggleFlashEvent>(_onToggleFlash);
+    on<TakePhotoEvent>(_onTakePhoto);
+    on<StartVideoEvent>(_onStartVideo);
+    on<StopVideoEvent>(_onStopVideo);
+  }
 
-FlutterSoundRecorder? _audioRecorder;
-String? _audioPath;
+  Future<void> _onInit(
+      InitCamerasEvent event, Emitter<CameraState> emit) async {
+    try {
+      final granted = await permissionsService.requestAll();
+      if (!granted) return;
 
+      final cameras = await cameraRepository.getAvailableCameras();
+      if (cameras.isEmpty) return;
 
-CameraBloc({required this.cameraRepository, required this.permissionsService}) : super(const CameraState()) {
-on<InitCamerasEvent>(_onInit);
-on<SwitchCameraEvent>(_onSwitch);
-on<ToggleFlashEvent>(_onToggleFlash);
-on<TakePhotoEvent>(_onTakePhoto);
-on<StartVideoEvent>(_onStartVideo);
-on<StopVideoEvent>(_onStopVideo);
-on<StartAudioRecordEvent>(_onStartAudio);
-on<StopAudioRecordEvent>(_onStopAudio);
-}
+      final controller = CameraController(
+        cameras.first,
+        ResolutionPreset.high,
+        enableAudio: true,
+      );
+      await cameraRepository.initialize(controller);
 
+      emit(state.copyWith(
+        cameras: cameras,
+        activeCamera: cameras.first,
+        controller: controller,
+      ));
+    } catch (_) {
+      // Graceful fallback if camera hardware is not available
+    }
+  }
 
-Future<void> _onInit(InitCamerasEvent event, Emitter<CameraState> emit) async {
-final granted = await permissionsService.requestAll();
-if (!granted) return;
+  Future<void> _onSwitch(
+      SwitchCameraEvent event, Emitter<CameraState> emit) async {
+    final current = state.activeCamera;
+    if (current == null || state.cameras.isEmpty) return;
+    final others = state.cameras.where((c) => c.name != current.name).toList();
+    if (others.isEmpty) return;
 
+    try {
+      final newCam = others.first;
+      await state.controller?.dispose();
+      final controller = CameraController(
+        newCam,
+        ResolutionPreset.high,
+        enableAudio: true,
+      );
+      await cameraRepository.initialize(controller);
 
-final cameras = await cameraRepository.getAvailableCameras();
-if (cameras.isEmpty) return;
+      emit(state.copyWith(
+        activeCamera: newCam,
+        controller: controller,
+      ));
+    } catch (_) {}
+  }
 
+  Future<void> _onToggleFlash(
+      ToggleFlashEvent event, Emitter<CameraState> emit) async {
+    final controller = state.controller;
+    if (controller == null || !controller.value.isInitialized) return;
 
-final controller = CameraController(cameras.first, ResolutionPreset.high, enableAudio: true);
-await cameraRepository.initialize(controller);
+    final current = controller.value.flashMode;
+    final next = current == FlashMode.off ? FlashMode.always : FlashMode.off;
+    try {
+      await controller.setFlashMode(next);
+      emit(state.copyWith(flashMode: next));
+    } catch (_) {}
+  }
 
+  Future<void> _onTakePhoto(
+      TakePhotoEvent event, Emitter<CameraState> emit) async {
+    final controller = state.controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      final file = await cameraRepository.takePhoto(controller);
+      emit(state.copyWith(lastCapturedFilePath: file.path));
+    } catch (_) {}
+  }
 
-emit(state.copyWith(cameras: cameras, activeCamera: cameras.first, controller: controller));
-}
+  Future<void> _onStartVideo(
+      StartVideoEvent event, Emitter<CameraState> emit) async {
+    final controller = state.controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      await cameraRepository.startVideoRecording(controller);
+      emit(state.copyWith(isRecording: true));
+    } catch (_) {}
+  }
 
+  Future<void> _onStopVideo(
+      StopVideoEvent event, Emitter<CameraState> emit) async {
+    final controller = state.controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      final file = await cameraRepository.stopVideoRecording(controller);
+      emit(state.copyWith(
+        isRecording: false,
+        lastCapturedFilePath: file.path,
+      ));
+    } catch (_) {}
+  }
 
-Future<void> _onSwitch(SwitchCameraEvent event, Emitter<CameraState> emit) async {
-final current = state.activeCamera;
-if (current == null) return;
-final others = state.cameras.where((c) => c.name != current.name).toList();
-if (others.isEmpty) return;
-
-
-final newCam = others.first;
-await state.controller?.dispose();
-final controller = CameraController(newCam, ResolutionPreset.high, enableAudio: true);
-await cameraRepository.initialize(controller);
-
-
-emit(state.copyWith(activeCamera: newCam, controller: controller));
-}
-
-
-Future<void> _onToggleFlash(ToggleFlashEvent event, Emitter<CameraState> emit) async {
-final controller = state.controller;
-if (controller == null) return;
-final current = await controller.getFlashMode();
-final next = current == FlashMode.off ? FlashMode.always : FlashMode.off;
-await controller.setFlashMode(next);
-emit(state.copyWith(flashMode: next));
-}
-
-
-Future<void> _onTakePhoto(TakePhotoEvent event, Emitter<CameraState> emit) async {
-final controller = state.controller;
-if (controller == null) return;
+  @override
+  Future<void> close() async {
+    await state.controller?.dispose();
+    return super.close();
+  }
 }

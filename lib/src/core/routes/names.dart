@@ -7,9 +7,12 @@ class RoutesName {
   static const fingerPrint = '/finger_print';
   // ! Home
   static const home = '/home';
+  static const newGroup = '/new_group';
+  static const selectContact = '/select_contact';
   static const starredMessages = '/starred_messages';
   // ! Chat
   static const chat = '/chat';
+  static const contactInfo = '/contact_info';
   static const camera = '/camera';
   // ! Settings
   static const settings = '/settings';
@@ -24,4 +27,5 @@ class RoutesName {
   static const calls = '/calls';
   static const videoCalls = '/video_calls';
   static const voiceCalls = '/voice_calls';
+  static const incomingCall = '/incoming_call';
 }

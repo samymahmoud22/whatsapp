@@ -1,1 +1,1 @@
-library middleware;
+// App route and navigation middleware

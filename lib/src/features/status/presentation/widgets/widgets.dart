@@ -1,1 +1,1 @@
-library widgets;
+// Status presentation widgets

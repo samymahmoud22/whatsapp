@@ -1,1 +1,3 @@
-library keys;
+class AppKeys {
+  static const String appName = 'WhatsApp';
+}

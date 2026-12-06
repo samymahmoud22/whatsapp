@@ -1,1 +1,1 @@
-library global;
+// Global helpers and configurations
